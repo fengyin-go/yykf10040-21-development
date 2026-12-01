@@ -29,3 +29,4 @@ class EntryPayload(BaseModel):
 class ActionPayload(BaseModel):
     action: str
     remark: str | None = None
+    image_ids: list[int] = Field(default_factory=list)

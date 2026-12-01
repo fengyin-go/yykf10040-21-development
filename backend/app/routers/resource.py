@@ -94,5 +94,8 @@ def create_entry(module: str, payload: EntryPayload) -> ActionResult:
 @router.post("/{module}/{entry_id}/actions", response_model=ActionResult)
 def run_action(module: str, entry_id: int, payload: ActionPayload) -> ActionResult:
     service = require_service(module)
-    entry, message = service.run_action(entry_id, payload.action.strip())
-    return ActionResult(ok=entry is not None, message=message, entry=entry)
+    entry, message = service.run_action(
+        entry_id, payload.action.strip(), image_ids=list(payload.image_ids))
+    # 清理动作成功后记录已删除，回执带「已清理」标记，仍按成功处理。
+    ok = entry is not None
+    return ActionResult(ok=ok, message=message, entry=entry)

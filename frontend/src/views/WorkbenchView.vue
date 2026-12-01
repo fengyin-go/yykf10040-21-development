@@ -48,7 +48,17 @@
       <tbody>
         <tr v-for="row in rows" :key="String(row.id)" :data-testid="`row-${row.id}`" :data-status="String(row.status)">
           <td v-for="column in meta.fields" :key="column">{{ row[column] ?? '—' }}</td>
-          <td>{{ row.status }}</td>
+          <td>
+            {{ row.status }}
+            <span
+              v-if="meta.key === 'photo_log' && row.影像可用性"
+              class="availability"
+              :class="availabilityClass(String(row.影像可用性))"
+              :data-testid="`availability-${row.id}`"
+            >
+              {{ row.影像可用性 }}
+            </span>
+          </td>
           <td class="row-actions">
             <button
               v-for="action in meta.actions"
@@ -170,10 +180,18 @@ async function runAction(action: string, row: EntryRow) {
   try {
     const result = await applyAction(meta.key, Number(row.id), action)
     if (!result.ok) throw new Error(result.message)
+    // 清理类动作会物理删除记录，成功后直接刷新列表。
     await reload()
   } catch (error) {
     errorMessage.value = error instanceof Error ? error.message : '操作失败'
   }
+}
+
+function availabilityClass(availability: string): string {
+  if (availability === '可供新办') return 'badge-available'
+  if (availability === '撤下且留证') return 'badge-kept'
+  if (availability === '撤下可清理') return 'badge-cleanable'
+  return 'badge-muted'
 }
 
 let requestNumber = 0
@@ -192,3 +210,30 @@ async function reload() {
 
 onMounted(reload)
 </script>
+
+<style scoped>
+.availability {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.badge-available {
+  background: #dce9cc;
+  color: #163e32;
+}
+.badge-kept {
+  background: #f4e4c8;
+  color: #8a5a17;
+}
+.badge-cleanable {
+  background: #f6d7d2;
+  color: #9c3428;
+}
+.badge-muted {
+  background: #e6ede7;
+  color: var(--muted);
+}
+</style>
